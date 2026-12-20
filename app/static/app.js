@@ -477,7 +477,12 @@ function renderResult(ctx, result) {
   meta.appendChild(metaTag("来源", providerLabel));
   meta.appendChild(metaTag("耗时", `${result.latency_ms}ms`));
   meta.appendChild(metaTag("tokens", `${result.tokens.total}（${result.tokens.prompt}+${result.tokens.completion}）`));
-  meta.appendChild(metaTag("成本", formatCost(result.tokens.cost_usd)));
+  const costText = result.tokens.cost_usd
+    ? formatCost(result.tokens.cost_usd)
+    : result.provider === "mock"
+      ? "$0（mock 不计费）"
+      : "$0（未知模型/免费）";
+  meta.appendChild(metaTag("成本", costText));
   meta.appendChild(metaTag("尝试", `${result.attempts} 次`));
   if (result.schema_link) {
     meta.appendChild(
