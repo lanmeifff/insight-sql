@@ -13,7 +13,8 @@
 > **Mock 声明**：默认 provider 是 `mock`，它只根据语义层与关键词拼装确定性 SQL，用于离线演示与 CI，**不代表真实模型的自然语言理解准确率**。接真实模型后才应引用真实评测指标。
 
 ![demo](docs/screenshot.png)
-<!-- 截图由项目维护者补充：seed + uvicorn 后，截取首屏（左侧示例/指标、中间问答结果与图表、右侧 Trace 抽屉），保存为 docs/screenshot.png -->
+
+> 左侧为指标/示例目录，中间是「语义检索 → Schema Linking → SQL → 结果表格 → 图表」的完整回答，右侧是每一步的 Trace 详情（`docs/screenshot-trace.png`）。
 
 ---
 
