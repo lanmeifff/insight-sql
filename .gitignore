@@ -1,0 +1,27 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# --- 运行时数据与报告（不入库）---
+data/*.db
+data/*.db-*
+reports/
+*.log
+
+# --- 本地环境与密钥 ---
+.env
+.env.local
+
+# --- 编辑器 / 系统 ---
+.DS_Store
+.idea/
+.vscode/
+Thumbs.db
