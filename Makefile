@@ -1,9 +1,10 @@
 PYTHON ?= python
 DATASET ?= evals/golden.jsonl
 
-.PHONY: help install seed run test lint format eval docker down clean
+.PHONY: help dev install seed run test lint format eval docker down clean
 
 help:
+	@echo "make dev      - 安装依赖（含 dev，等价于 install）"
 	@echo "make install  - 安装依赖（含 dev）"
 	@echo "make seed     - 生成演示库并预置 3 条历史"
 	@echo "make run      - 启动开发服务器（http://127.0.0.1:8000）"
@@ -11,6 +12,8 @@ help:
 	@echo "make lint     - ruff check"
 	@echo "make eval     - 运行离线评测（mock）"
 	@echo "make docker   - docker compose up --build"
+
+dev: install
 
 install:
 	$(PYTHON) -m pip install -e ".[dev]"
