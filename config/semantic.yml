@@ -1,0 +1,280 @@
+version: 1
+
+database:
+  name: insight_demo
+  description: 电商业务演示库（SQLite），覆盖用户、商品、订单、订单明细与退款。
+
+# ---------------------------------------------------------------------------
+# 表与字段：既是 schema linking 的裁剪依据，也是前端 catalog 的数据来源。
+# ---------------------------------------------------------------------------
+tables:
+  - name: users
+    label: 用户
+    description: 平台注册用户，包含城市、地区、年龄、性别等画像信息。
+    keywords: [用户, 客户, 人群, 城市, 地区, 画像]
+    columns:
+      - {name: id, type: integer, description: 用户 ID}
+      - {name: name, type: text, description: 用户昵称}
+      - {name: city, type: text, description: 所在城市，如 北京/上海/广州}
+      - {name: region, type: text, description: 大区，如 华北/华东/华南/西南/华中}
+      - {name: age, type: integer, description: 年龄}
+      - {name: gender, type: text, description: 性别：male/female}
+      - {name: created_at, type: text, description: 注册时间}
+
+  - name: products
+    label: 商品
+    description: 在售商品，含品类、售价、成本价与库存。
+    keywords: [商品, 产品, 品类, 类目, 库存, 售价, 成本]
+    columns:
+      - {name: id, type: integer, description: 商品 ID}
+      - {name: name, type: text, description: 商品名称}
+      - {name: category, type: text, description: 品类：数码/服饰/家居/美妆/食品}
+      - {name: price, type: real, description: 售价（元）}
+      - {name: cost, type: real, description: 成本价（元），用于毛利率计算}
+      - {name: stock, type: integer, description: 库存}
+      - {name: created_at, type: text, description: 上架时间}
+
+  - name: orders
+    label: 订单
+    description: 订单主表，status 取值 paid/refunded/cancelled。
+    keywords: [订单, 下单, 交易, 状态, 金额]
+    columns:
+      - {name: id, type: integer, description: 订单 ID}
+      - {name: user_id, type: integer, description: 下单用户 ID，关联 users.id}
+      - {name: status, type: text, description: 订单状态：paid/refunded/cancelled}
+      - {name: created_at, type: text, description: 下单时间}
+      - {name: paid_at, type: text, description: 支付时间，未支付为空}
+      - {name: total_amount, type: real, description: 订单总金额（元）}
+
+  - name: order_items
+    label: 订单明细
+    description: 订单中的商品行，一单可含多个商品。
+    keywords: [订单明细, 明细, 商品行, 件数, 销量]
+    columns:
+      - {name: id, type: integer, description: 明细 ID}
+      - {name: order_id, type: integer, description: 所属订单 ID，关联 orders.id}
+      - {name: product_id, type: integer, description: 商品 ID，关联 products.id}
+      - {name: quantity, type: integer, description: 购买数量}
+      - {name: unit_price, type: real, description: 成交单价（元）}
+
+  - name: refunds
+    label: 退款
+    description: 退款记录，一单最多一条，含退款金额与原因。
+    keywords: [退款, 退货, 售后, 原因]
+    columns:
+      - {name: id, type: integer, description: 退款 ID}
+      - {name: order_id, type: integer, description: 关联订单 ID}
+      - {name: amount, type: real, description: 退款金额（元）}
+      - {name: reason, type: text, description: 退款原因：质量问题/尺码不合适/不想要了/发错货/物流太慢}
+      - {name: created_at, type: text, description: 退款时间}
+
+# ---------------------------------------------------------------------------
+# 关系：schema linking 依据它补全 join 路径，guard 不依赖它（仍走白名单）。
+# ---------------------------------------------------------------------------
+relationships:
+  - {from_table: orders, from_column: user_id, to_table: users, to_column: id, join_type: inner}
+  - {from_table: order_items, from_column: order_id, to_table: orders, to_column: id, join_type: inner}
+  - {from_table: order_items, from_column: product_id, to_table: products, to_column: id, join_type: inner}
+  - {from_table: refunds, from_column: order_id, to_table: orders, to_column: id, join_type: left}
+
+# ---------------------------------------------------------------------------
+# 指标：expression 使用固定小写表别名 o/u/p/oi/r。
+# requires 列出除 base_table 外需要 join 的表，schema linking 会补全路径。
+# ---------------------------------------------------------------------------
+metrics:
+  - name: gmv
+    label: 成交总额
+    synonyms: [GMV, gmv, 成交额, 成交总额, 交易额, 订单金额, 卖了多少钱]
+    expression: "ROUND(SUM(o.total_amount), 2)"
+    base_table: orders
+    requires: []
+    default_aggregation: sum
+    unit: 元
+    format: money
+    filter: "o.status = 'paid'"
+    description: 已支付订单的 total_amount 求和，按下单时间归属自然月。
+
+  - name: order_count
+    label: 订单数
+    synonyms: [订单数, 订单量, 单量, 订单总数, 多少单]
+    expression: "COUNT(DISTINCT o.id)"
+    base_table: orders
+    requires: []
+    default_aggregation: count
+    unit: 单
+    format: integer
+    description: 下单订单数量，包含全部状态。
+
+  - name: avg_order_value
+    label: 客单价
+    synonyms: [客单价, 平均订单金额, 每单金额, 平均客单]
+    expression: "ROUND(SUM(o.total_amount) * 1.0 / NULLIF(COUNT(DISTINCT o.id), 0), 2)"
+    base_table: orders
+    requires: []
+    default_aggregation: avg
+    unit: 元
+    format: money
+    filter: "o.status = 'paid'"
+    description: 已支付订单总金额 / 已支付订单数。
+
+  - name: sales_amount
+    label: 销售额
+    synonyms: [销售额, 商品销售额, 营收, 销售收入, 卖了多少钱的商品]
+    expression: "ROUND(SUM(oi.quantity * oi.unit_price), 2)"
+    base_table: orders
+    requires: [order_items]
+    default_aggregation: sum
+    unit: 元
+    format: money
+    filter: "o.status = 'paid'"
+    description: 已支付订单中明细行 quantity * unit_price 的求和。
+
+  - name: units_sold
+    label: 销量
+    synonyms: [销量, 卖出多少件, 销售件数, 卖了多少件]
+    expression: "SUM(oi.quantity)"
+    base_table: orders
+    requires: [order_items]
+    default_aggregation: sum
+    unit: 件
+    format: integer
+    filter: "o.status = 'paid'"
+    description: 已支付订单的商品件数。
+
+  - name: refund_rate
+    label: 退款率
+    synonyms: [退款率, 退款比例, 退货率]
+    expression: "ROUND(COUNT(DISTINCT r.id) * 1.0 / NULLIF(COUNT(DISTINCT o.id), 0), 4)"
+    base_table: orders
+    requires: [refunds]
+    default_aggregation: ratio
+    unit: "%"
+    format: percent
+    description: 退款单数 / 订单数，按下单时间归属自然月。
+
+  - name: repurchase_rate
+    label: 复购率
+    synonyms: [复购率, 复购用户比例, 重复购买率]
+    expression: null
+    base_table: orders
+    requires: [orders]
+    default_aggregation: ratio
+    unit: "%"
+    format: percent
+    description: 下过 2 笔及以上已支付订单的用户数 / 下过至少 1 笔已支付订单的用户数。
+    sql_template: |
+      WITH user_paid AS (
+        SELECT o.user_id AS user_id, COUNT(DISTINCT o.id) AS paid_orders
+        FROM orders o
+        WHERE o.status = 'paid'
+        GROUP BY o.user_id
+      )
+      SELECT ROUND(SUM(CASE WHEN user_paid.paid_orders >= 2 THEN 1 ELSE 0 END) * 1.0
+                   / NULLIF(COUNT(*), 0), 4) AS repurchase_rate
+      FROM user_paid
+      LIMIT 200
+
+  - name: gross_margin_rate
+    label: 毛利率
+    synonyms: [毛利率, 毛利, 利润率, 毛利占比]
+    expression: "ROUND(SUM((oi.unit_price - p.cost) * oi.quantity) * 1.0 / NULLIF(SUM(oi.unit_price * oi.quantity), 0), 4)"
+    base_table: orders
+    requires: [order_items, products]
+    default_aggregation: ratio
+    unit: "%"
+    format: percent
+    filter: "o.status = 'paid'"
+    description: (成交额 - 商品成本) / 成交额，基于订单明细与商品成本价。
+
+  - name: active_users
+    label: 活跃用户数
+    synonyms: [活跃用户数, 活跃用户, 下单用户数, 下单用户, 购买用户数]
+    expression: "COUNT(DISTINCT o.user_id)"
+    base_table: orders
+    requires: []
+    default_aggregation: count
+    unit: 人
+    format: integer
+    filter: "o.status = 'paid'"
+    description: 统计周期内有已支付订单的去重用户数。
+
+  - name: refund_amount
+    label: 退款金额
+    synonyms: [退款金额, 退款总额, 退了多少钱]
+    expression: "ROUND(SUM(r.amount), 2)"
+    base_table: orders
+    requires: [refunds]
+    default_aggregation: sum
+    unit: 元
+    format: money
+    description: 退款记录 amount 求和，按下单时间归属自然月。
+
+# ---------------------------------------------------------------------------
+# 维度：expression 同样使用固定别名；requires 用于 join 路径补全。
+# ---------------------------------------------------------------------------
+dimensions:
+  - name: month
+    label: 月份
+    synonyms: [每月, 按月, 月度, 各月, 月份, 趋势, 走势, 变化, 逐月]
+    expression: "strftime('%Y-%m', o.created_at)"
+    requires: [orders]
+    type: time
+
+  - name: quarter
+    label: 季度
+    synonyms: [每季度, 按季度, 各季度]
+    expression: "strftime('%Y', o.created_at) || '-Q' || CAST((CAST(strftime('%m', o.created_at) AS INTEGER) + 2) / 3 AS INTEGER)"
+    requires: [orders]
+    type: time
+
+  - name: city
+    label: 城市
+    synonyms: [城市, 各城市, 按城市]
+    expression: "u.city"
+    requires: [users]
+    type: category
+
+  - name: region
+    label: 地区
+    synonyms: [地区, 区域, 大区, 各区域]
+    expression: "u.region"
+    requires: [users]
+    type: category
+
+  - name: category
+    label: 品类
+    synonyms: [品类, 类目, 分类, 各品类]
+    expression: "p.category"
+    requires: [products]
+    type: category
+
+  - name: product
+    label: 商品
+    synonyms: [商品, 产品, 单品]
+    expression: "p.name"
+    requires: [products]
+    type: category
+
+  - name: status
+    label: 订单状态
+    synonyms: [订单状态, 各状态, 状态分布]
+    expression: "o.status"
+    requires: [orders]
+    type: category
+
+  - name: refund_reason
+    label: 退款原因
+    synonyms: [退款原因, 各原因, 原因分布]
+    expression: "r.reason"
+    requires: [refunds]
+    type: category
+
+# ---------------------------------------------------------------------------
+# 首屏示例问题（seed 时写入元数据库，接口读取失败时回退到这里）。
+# ---------------------------------------------------------------------------
+examples:
+  - 2025 年每个月的 GMV 趋势
+  - 各城市的订单数排名
+  - 各品类的销售额占比
+  - 销量前 5 的商品
+  - 整体退款率是多少？
