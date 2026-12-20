@@ -265,7 +265,7 @@ CI（`.github/workflows/ci.yml`）：push / PR 安装依赖 → ruff → pytest 
 insight-sql/
 ├─ app/
 │  ├─ main.py config.py db.py models.py schemas.py errors.py
-│  ├─ api/          routes_query.py routes_meta.py
+│  ├─ api/          routes_query.py routes_meta.py common.py
 │  ├─ core/         semantic.py schema_link.py guard.py executor.py pipeline.py prompts.py chart.py
 │  ├─ llm/          base.py openai_compat.py mock.py factory.py pricing.py
 │  ├─ eval/         runner.py metrics.py __main__.py
@@ -275,7 +275,9 @@ insight-sql/
 ├─ evals/golden.jsonl
 ├─ tests/           guard / semantic / schema_link / mock / executor / pipeline / api / eval
 ├─ data/            运行时生成 demo.db / meta.db（gitignore）
+├─ docs/            README 截图（由维护者补充）
 ├─ Dockerfile  docker-compose.yml  Makefile  pyproject.toml
+├─ .env.example  .dockerignore
 └─ .github/workflows/ci.yml
 ```
 
