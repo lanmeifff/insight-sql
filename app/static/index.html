@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>InsightSQL · 自然语言数据分析 Agent</title>
+    <meta
+      name="description"
+      content="把自然语言问题变成可信的 SQL 与图表：语义层、Schema Linking、SQL 护栏、自纠错与全链路 Trace。"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <button class="icon-btn" id="btn-sidebar" type="button" aria-label="切换侧栏">☰</button>
+      <div class="brand">
+        <span class="logo">IS</span>
+        <div class="brand-text">
+          <h1>InsightSQL</h1>
+          <p>自然语言数据分析 Agent</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span class="pill" id="health-status">连接中…</span>
+        <span class="badge" id="provider-badge">MOCK</span>
+        <span class="muted" id="version"></span>
+        <button class="ghost-btn" id="btn-trace" type="button">Trace</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="sidebar" id="sidebar">
+        <section class="side-section">
+          <h2>示例问题</h2>
+          <div class="example-list" id="examples">
+            <p class="muted">加载中…</p>
+          </div>
+        </section>
+
+        <section class="side-section">
+          <h2>指标</h2>
+          <div class="metric-list" id="metrics"></div>
+        </section>
+
+        <section class="side-section">
+          <h2>数据表</h2>
+          <div class="table-list" id="tables"></div>
+        </section>
+
+        <section class="side-section">
+          <h2>最近运行</h2>
+          <div class="run-list" id="runs">
+            <p class="muted">暂无运行记录</p>
+          </div>
+        </section>
+
+        <p class="side-note">
+          安全模式：业务库只读打开，仅允许单条 SELECT / UNION；危险的 DDL、PRAGMA、ATTACH 与多语句会被护栏拒绝并记录 Trace。
+        </p>
+      </aside>
+
+      <section class="chat">
+        <div class="chat-scroll" id="messages">
+          <div class="welcome">
+            <h2>把自然语言问题，变成可信的 SQL 与图表</h2>
+            <p>
+              覆盖语义检索、Schema Linking、Text-to-SQL、SQL 安全校验、只读执行、失败自纠错与全链路 Trace。
+              默认使用离线 <strong>Mock</strong> 规则引擎，零配置即可演示；配置环境变量后可接入任意 OpenAI 兼容模型。
+            </p>
+            <div class="capability-grid">
+              <article>
+                <h3>01 · 语义层</h3>
+                <p>指标口径、同义词、维度与 join 关系集中配置，prompt 与评测复用同一份 YAML。</p>
+              </article>
+              <article>
+                <h3>02 · Schema Linking</h3>
+                <p>只把相关表与指标拼进 prompt，实时展示相比全量 schema 的 token 节省。</p>
+              </article>
+              <article>
+                <h3>03 · SQL 护栏</h3>
+                <p>sqlglot 解析 + 语句类型 / 危险函数 / 表白名单校验，自动补 LIMIT。</p>
+              </article>
+              <article>
+                <h3>04 · Trace 与评测</h3>
+                <p>每次请求落库步骤、耗时、tokens 与成本；golden set 支持离线评测。</p>
+              </article>
+            </div>
+            <p class="notice">
+              提示：<code>python scripts/seed_demo.py --with-runs</code> 会生成演示数据并预置 3 条历史记录；
+              左侧示例问题可直接点击体验。Mock 仅用于离线演示与 CI，不代表真实模型准确率。
+            </p>
+          </div>
+        </div>
+
+        <form class="composer" id="ask-form" autocomplete="off">
+          <textarea
+            id="question"
+            name="question"
+            rows="2"
+            maxlength="500"
+            placeholder="例如：2025 年每个月的 GMV 趋势（Enter 发送，Shift + Enter 换行）"
+            required
+          ></textarea>
+          <div class="composer-actions">
+            <span class="composer-hint" id="composer-hint">只读执行 · 最多展示 200 行 · 查询超时 3s</span>
+            <button type="submit" class="primary-btn" id="send-btn">提问</button>
+          </div>
+        </form>
+      </section>
+
+      <aside class="trace-drawer" id="trace-drawer" aria-hidden="true">
+        <div class="trace-head">
+          <div>
+            <h2>执行 Trace</h2>
+            <p class="muted" id="trace-meta">尚未运行</p>
+          </div>
+          <button class="icon-btn" id="btn-trace-close" type="button" aria-label="关闭 Trace">×</button>
+        </div>
+        <ol class="trace-steps" id="trace-steps"></ol>
+        <p class="trace-empty muted" id="trace-empty">提问后可在这里查看每一步的耗时与细节。</p>
+      </aside>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="/vendor/echarts.min.js"></script>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
